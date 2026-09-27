@@ -1549,6 +1549,23 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
 
                 st.rerun()
 
+            if st.button(
+                    "SPARE-1",
+                    use_container_width=True,
+                    key="spare_1"
+            ):
+                st.session_state.page = "spare1"
+
+                st.rerun()
+
+            if st.button(
+                    "SPARE-2",
+                    use_container_width=True,
+                    key="spare_2"
+            ):
+                st.session_state.page = "spare2"
+
+                st.rerun()
         # =================================================
         # COLUMN 3
         # =================================================
@@ -1573,6 +1590,23 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
 
                 st.rerun()
 
+            if st.button(
+                    "SPARE-3",
+                    use_container_width=True,
+                    key="spare_3"
+            ):
+                st.session_state.page = "spare3"
+
+                st.rerun()
+
+            if st.button(
+                    "SPARE-4",
+                    use_container_width=True,
+                    key="spare_4"
+            ):
+                st.session_state.page = "spare4"
+
+                st.rerun()
         # =================================================
         # COLUMN 4
         # =================================================
@@ -1599,6 +1633,23 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
 
                 st.rerun()
 
+            if st.button(
+                    "SPARE-5",
+                    use_container_width=True,
+                    key="spare_5"
+            ):
+                st.session_state.page = "spare5"
+
+                st.rerun()
+
+            if st.button(
+                    "SPARE-6",
+                    use_container_width=True,
+                    key="spare_6"
+            ):
+                st.session_state.page = "spare6"
+
+                st.rerun()
         # =================================================
         # COLUMN 5
         # =================================================
@@ -1621,6 +1672,23 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
             ):
                 st.session_state.page = "SHIFT DATA"
 
+            if st.button(
+                    "SPARE-7",
+                    use_container_width=True,
+                    key="spare_7"
+            ):
+                st.session_state.page = "spare7"
+
+                st.rerun()
+
+            if st.button(
+                    "SPARE-8",
+                    use_container_width=True,
+                    key="spare_8"
+            ):
+                st.session_state.page = "spare8"
+
+                st.rerun()
             # =====================================================
     # OTHER PAGES
     # =====================================================
@@ -1662,6 +1730,12 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
 
             "SYSTEM ARCHITECTURE":
                 "SYSTEM ARCHITECTURE"
+            
+            "SPARE-1"
+                "SPARE-1"
+            
+            "SPARE-2"   
+                "SPARE-2"
         }
 
         # =================================================
@@ -1679,7 +1753,7 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
                 5px 8px 5px 8px !important;
 
             transform:
-                translateY(-40px) !important;
+                translateY(-52px) !important;
 
         }
 
@@ -1709,12 +1783,12 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
 
             text-align: center;
 
-            font-size: 38px;
+            font-size: 36px;
 
             font-weight: 700;
 
             margin:
-                -5px 0 0 0 !important;
+                -12px 0 2px 0 !important;
 
             padding: 0 !important;
 
@@ -1950,18 +2024,183 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
             )
 
         # =================================================
+        # =================================================
         # INSTRUMENT LIST
+        # SEARCH ONLY BY INSTRUMENT TYPE
         # =================================================
 
         if st.session_state.page == "Instrument":
 
+            # -------------------------------------------------
+            # LOAD DATA
+            # -------------------------------------------------
+
             df = load_sheet("Sheet1")
 
+            # Clean column names
+            df.columns = (
+                df.columns
+                .astype(str)
+                .str.strip()
+            )
+
+            # -------------------------------------------------
+            # CHECK INSTRUMENT TYPE COLUMN
+            # -------------------------------------------------
+
+            if "INSTRUMENT TYPE" not in df.columns:
+                st.error("INSTRUMENT TYPE column not found in Sheet1.")
+                st.write("Available columns:", list(df.columns))
+                st.stop()
+
+            # -------------------------------------------------
+            # CLEAN INSTRUMENT TYPE
+            # -------------------------------------------------
+
+            df["INSTRUMENT TYPE"] = (
+                df["INSTRUMENT TYPE"]
+                .fillna("Others")
+                .astype(str)
+                .str.strip()
+            )
+
+            # Remove completely blank instrument types
+            df = df[df["INSTRUMENT TYPE"] != ""].copy()
+
+            # -------------------------------------------------
+            # REFRESH CALLBACK
+            # IMPORTANT:
+            # Reset the selectbox BEFORE the widget is created.
+            # This avoids StreamlitAPIException.
+            # -------------------------------------------------
+
+            def reset_instrument_list_filter():
+                st.session_state[
+                    "instrument_list_type"
+                ] = "ALL INSTRUMENT TYPES"
+
+            # -------------------------------------------------
+            # INITIAL FILTER VALUE
+            # -------------------------------------------------
+
+            if "instrument_list_type" not in st.session_state:
+                st.session_state[
+                    "instrument_list_type"
+                ] = "ALL INSTRUMENT TYPES"
+
+            # -------------------------------------------------
+            # SEARCH AREA
+            # -------------------------------------------------
+
+            st.markdown("""
+            <style>
+
+            /* Keep Instrument List compact so more rows are visible */
+            .instrument-list-filter-label {
+                font-size: 18px;
+                font-weight: 800;
+                color: #063B70;
+                /* Reduce the gap between page title and search label */
+                margin-top: -28px !important;
+                margin-bottom: 6px !important;
+            }
+
+            div[data-testid="stSelectbox"] > div {
+                background: #FFFFFF !important;
+                border-radius: 8px !important;
+            }
+
+            div[data-baseweb="select"] > div {
+                background: #F7F9FC !important;
+                color: #063B70 !important;
+                border: 1px solid #D6E2EF !important;
+                border-radius: 8px !important;
+                min-height: 48px !important;
+            }
+
+            div[data-baseweb="select"] span {
+                color: #063B70 !important;
+                font-size: 16px !important;
+            }
+
+            div[data-testid="stButton"] button {
+                height: 48px !important;
+                border-radius: 8px !important;
+                font-size: 16px !important;
+                padding: 0 18px !important;
+            }
+
+            </style>
+            """, unsafe_allow_html=True)
+
+            st.markdown(
+                '<div class="instrument-list-filter-label">'
+                'SEARCH BY INSTRUMENT TYPE'
+                '</div>',
+                unsafe_allow_html=True
+            )
+
+            # Instrument types come ONLY from the INSTRUMENT TYPE column.
+            instrument_type_list = sorted(
+                df["INSTRUMENT TYPE"]
+                .dropna()
+                .unique()
+                .tolist(),
+                key=lambda x: str(x).lower()
+            )
+
+            instrument_type_options = [
+                "ALL INSTRUMENT TYPES"
+            ] + instrument_type_list
+
+            # If an old/stale value no longer exists, reset it BEFORE
+            # creating the selectbox widget.
+            if st.session_state["instrument_list_type"] not in instrument_type_options:
+                st.session_state["instrument_list_type"] = "ALL INSTRUMENT TYPES"
+
+            filter_col, refresh_col = st.columns([7, 1])
+
+            with filter_col:
+
+                selected_instrument_type = st.selectbox(
+                    "Instrument Type",
+                    instrument_type_options,
+                    key="instrument_list_type",
+                    label_visibility="collapsed"
+                )
+
+            with refresh_col:
+
+                st.button(
+                    "🔄 REFRESH",
+                    key="instrument_list_refresh",
+                    on_click=reset_instrument_list_filter,
+                    use_container_width=True
+                )
+
+            # -------------------------------------------------
+            # APPLY ONLY INSTRUMENT TYPE FILTER
+            # -------------------------------------------------
+
+            filtered_df = df.copy()
+
+            if selected_instrument_type != "ALL INSTRUMENT TYPES":
+                filtered_df = filtered_df[
+                    filtered_df["INSTRUMENT TYPE"]
+                    == selected_instrument_type
+                ].copy()
+
+            # -------------------------------------------------
+            # DISPLAY RESULT
+            # -------------------------------------------------
+
+            # Use the available screen height so maximum rows are visible.
+            # The filter/header area stays compact and the table gets the remaining space.
             st.dataframe(
-                df,
+                filtered_df,
                 use_container_width=True,
                 hide_index=True,
-                height=500
+                height=680
             )
 
         # =================================================
