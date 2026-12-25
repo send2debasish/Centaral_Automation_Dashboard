@@ -3678,12 +3678,22 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                         x2 = x - ux * (target_offset + 7)
                         y2 = y - uy * (target_offset + 7)
 
+                        # HTML/CSS arrow connector (no SVG dependency).
+                        line_dx = x2 - x1
+                        line_dy = y2 - y1
+                        line_length = math.hypot(line_dx, line_dy)
+                        line_angle = math.degrees(math.atan2(line_dy, line_dx))
+
+                        # Use a long CSS arrow shape, rotated from JJSL toward department.
                         lines_html.append(
-                            f'<line x1="{x1:.2f}" y1="{y1:.2f}" '
-                            f'x2="{x2:.2f}" y2="{y2:.2f}" '
-                            f'fill="none" stroke="#00A9A7" '
-                            f'stroke-width="3.2" stroke-linecap="round" '
-                            f'marker-end="url(#moprArrow)" />'
+                            f'<div style="position:absolute;'
+                            f'left:{x1 / 10:.3f}%;top:{y1 / 6:.3f}%;'
+                            f'width:{line_length / 10:.3f}%;height:13px;'
+                            f'transform:translateY(-50%) rotate({line_angle:.3f}deg);'
+                            f'transform-origin:0 50%;'
+                            f'background:#00A9A7;'
+                            f'clip-path:polygon(0 38%,88% 38%,88% 0,100% 50%,88% 100%,88% 62%,0 62%);'
+                            f'z-index:2;pointer-events:none;"></div>'
                         )
 
                         # Department opens PPT in new tab.
@@ -3724,24 +3734,7 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                                 box-shadow:0 8px 22px rgba(25,35,55,0.10);
                                 overflow:hidden;">
 
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             viewBox="0 0 1000 600"
-                             preserveAspectRatio="none"
-                             style="position:absolute;left:0;top:0;
-                                    width:100%;height:100%;display:block;
-                                    z-index:1;pointer-events:none;">
-                            <defs>
-                                <marker id="moprArrow"
-                                        markerWidth="12" markerHeight="12"
-                                        refX="9" refY="6"
-                                        orient="auto"
-                                        markerUnits="userSpaceOnUse">
-                                    <path d="M 0 0 L 12 6 L 0 12 z"
-                                          fill="#00A9A7"/>
-                                </marker>
-                            </defs>
-                            {''.join(lines_html)}
-                        </svg>
+                        {''.join(lines_html)}
 
                         <div style="position:absolute;left:50%;top:50%;
                                     transform:translate(-50%,-50%);
@@ -3751,7 +3744,7 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                                     display:flex;justify-content:center;align-items:center;
                                     color:#FFFFFF;font-size:30px;font-weight:900;
                                     box-shadow:0 7px 15px rgba(0,0,0,0.18);
-                                    z-index:5;">
+                                    z-index:8;">
                             JJSL
                         </div>
 
