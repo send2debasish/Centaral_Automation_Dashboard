@@ -995,6 +995,252 @@ def show_analyzer_summary(df):
     # ========================================================
 
     st.html(html)
+
+# =========================================================
+# MOPR STAR TOPOLOGY
+# =========================================================
+
+MOPR_DEPARTMENTS = [
+    "SINTER", "SMS-1", "SMS-2", "CRM CHGH", "WRM",
+    "BENEFICIATION", "CRM KOLKATA", "BLAST FURNACE",
+    "CSP CASTER", "DRI", "LCP", "COKE OVEN", "OXYGEN",
+    "PELLET", "CPP 130MW", "FTD CHGH", "CPP-115MW",
+    "RMHS", "CRM"
+]
+
+def _mopr_find_column(dataframe, aliases):
+    """Return the first dataframe column matching one of the aliases."""
+    lookup = {
+        str(column).strip().lower().replace("_", " "): column
+        for column in dataframe.columns
+    }
+    for alias in aliases:
+        key = alias.strip().lower().replace("_", " ")
+        if key in lookup:
+            return lookup[key]
+    return None
+
+
+def show_mopr_star_topology():
+    """
+    Expected optional Google worksheet: MOPR.
+    Recognized columns:
+      Financial Year, MOPR Month, Department, PPT Link
+    Common alternatives are also accepted.
+    """
+    st.markdown("""
+    <style>
+      .stApp, [data-testid="stAppViewContainer"],
+      [data-testid="stMainBlockContainer"] {
+        background: #F5E7DC !important;
+      }
+      .mopr-heading {
+        color: #263238;
+        font-size: 25px;
+        font-weight: 700;
+        margin: 0 0 12px 0;
+      }
+      div[data-testid="stSelectbox"] label {
+        color: #555 !important;
+        font-size: 12px !important;
+      }
+      div[data-baseweb="select"] > div {
+        background: #fff !important;
+        border: 1px solid #d8d8d8 !important;
+        border-radius: 5px !important;
+      }
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<div class="mopr-heading">MOPR — Star Topology</div>',
+                unsafe_allow_html=True)
+
+    # Load the optional MOPR worksheet without interrupting other app pages.
+    mopr_df = pd.DataFrame()
+    sheet_error = None
+    try:
+        mopr_df = load_sheet("MOPR")
+        if not isinstance(mopr_df, pd.DataFrame):
+            mopr_df = pd.DataFrame()
+        mopr_df.columns = [str(c).strip() for c in mopr_df.columns]
+    except Exception as exc:
+        sheet_error = str(exc)
+
+    fy_col = _mopr_find_column(
+        mopr_df, ["Financial Year", "FY", "Year"]
+    ) if not mopr_df.empty else None
+    month_col = _mopr_find_column(
+        mopr_df, ["MOPR Month", "Month", "MOPR Period"]
+    ) if not mopr_df.empty else None
+    dept_col = _mopr_find_column(
+        mopr_df, ["Department", "Department Name", "Area", "Unit"]
+    ) if not mopr_df.empty else None
+    ppt_col = _mopr_find_column(
+        mopr_df, ["PPT Link", "PPT", "Presentation Link", "Link", "URL", "Drive Link"]
+    ) if not mopr_df.empty else None
+
+    filter_col1, filter_col2 = st.columns([1, 1])
+    with filter_col1:
+        fy_values = ["All"]
+        if fy_col:
+            values = (mopr_df[fy_col].dropna().astype(str).str.strip())
+            fy_values += sorted(
+                [v for v in values.unique().tolist() if v],
+                reverse=True
+            )
+        selected_fy = st.selectbox(
+            "Financial Year", fy_values, key="mopr_financial_year"
+        )
+
+    with filter_col2:
+        month_values = ["All"]
+        if month_col:
+            values = (mopr_df[month_col].dropna().astype(str).str.strip())
+            month_values += sorted(
+                [v for v in values.unique().tolist() if v]
+            )
+        selected_month = st.selectbox(
+            "MOPR Month", month_values, key="mopr_month"
+        )
+
+    filtered = mopr_df.copy()
+    if not filtered.empty and fy_col and selected_fy != "All":
+        filtered = filtered[
+            filtered[fy_col].astype(str).str.strip() == selected_fy
+        ]
+    if not filtered.empty and month_col and selected_month != "All":
+        filtered = filtered[
+            filtered[month_col].astype(str).str.strip() == selected_month
+        ]
+
+    # Keep the same department placement and visual proportions as the reference.
+    node_positions = [
+        (62, 62), (250, 20), (438, 62), (355, 126), (465, 178),
+        (405, 245), (465, 310), (355, 360), (438, 425), (250, 470),
+        (125, 470), (250, 385), (62, 425), (38, 310), (125, 310),
+        (38, 178), (125, 178), (62, 62), (250, 126)
+    ]
+    # Avoid duplicate RMHS position while retaining 19 departments.
+    node_positions[17] = (72, 75)
+
+    links_by_department = {}
+    if dept_col and ppt_col and not filtered.empty:
+        for _, record in filtered.iterrows():
+            department = str(record.get(dept_col, "")).strip()
+            link = str(record.get(ppt_col, "")).strip()
+            if department and link and link.lower() not in ("nan", "none", "null"):
+                links_by_department[department.casefold()] = link
+
+    # Responsive SVG topology. All labels remain visible; only available PPTs link out.
+    width, height = 500, 500
+    center = (250, 250)
+    svg_parts = [
+        f'<svg viewBox="0 0 {width} {height}" role="img" aria-label="MOPR star topology">',
+        '<defs><linearGradient id="nodeGrad" x1="0" y1="0" x2="1" y2="0">'
+        '<stop offset="0%" stop-color="#2696ee"/><stop offset="100%" stop-color="#42dc91"/>'
+        '</linearGradient></defs>'
+    ]
+
+    # Use a deliberate radial layout matching the supplied reference.
+    import math
+    radius_x, radius_y = 218, 218
+    nodes = []
+    for index, department in enumerate(MOPR_DEPARTMENTS):
+        angle = (-90 + index * (360 / len(MOPR_DEPARTMENTS))) * math.pi / 180
+        x = center[0] + radius_x * math.cos(angle)
+        y = center[1] + radius_y * math.sin(angle)
+        nodes.append((department, x, y))
+
+    for department, x, y in nodes:
+        svg_parts.append(
+            f'<line x1="{center[0]}" y1="{center[1]}" x2="{x:.1f}" y2="{y:.1f}" '
+            'stroke="#65c9bd" stroke-width="1.35" opacity="0.9"/>'
+        )
+
+    svg_parts.append(
+        '<circle cx="250" cy="250" r="8" fill="#1c9fbd" stroke="#fff" stroke-width="2"/>'
+    )
+    svg_parts.append(
+        '<text x="250" y="254" text-anchor="middle" font-size="8" '
+        'font-family="Arial" fill="#163c54" font-weight="700">MOPR</text>'
+    )
+
+    for department, x, y in nodes:
+        label = html.escape(department)
+        link = links_by_department.get(department.casefold())
+        node_width = max(62, min(100, len(department) * 5.5 + 18))
+        x0 = x - node_width / 2
+        y0 = y - 11
+        group_start = (
+            f'<a href="{html.escape(link, quote=True)}" target="_blank" '
+            'rel="noopener noreferrer">' if link else '<g>'
+        )
+        group_end = '</a>' if link else '</g>'
+        svg_parts.append(
+            group_start +
+            f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{node_width:.1f}" height="22" '
+            'rx="11" ry="11" fill="url(#nodeGrad)" '
+            'stroke="#ffffff" stroke-width="0.6"/>'
+            f'<text x="{x:.1f}" y="{y + 3:.1f}" text-anchor="middle" '
+            'font-family="Arial" font-size="8.2" font-weight="700" fill="#07334a">'
+            f'{label}</text>' +
+            group_end
+        )
+    svg_parts.append("</svg>")
+    topology_html = """
+    <div class="mopr-topology-wrap">
+      <style>
+        .mopr-topology-wrap {
+          width: min(100%, 760px);
+          margin: 10px auto 0 auto;
+          padding: 8px;
+          background: #fff;
+          border-radius: 12px;
+          box-shadow: 0 5px 18px rgba(80,65,50,.10);
+          box-sizing: border-box;
+        }
+        .mopr-topology-wrap svg { width: 100%; height: auto; display: block; }
+        .mopr-topology-wrap a { cursor: pointer; }
+        .mopr-topology-wrap a:hover rect {
+          stroke: #0b6fb0; stroke-width: 2;
+          filter: drop-shadow(0 2px 4px rgba(20,120,180,.35));
+        }
+      </style>
+    """ + "".join(svg_parts) + "</div>"
+
+    st.components.v1.html(topology_html, height=570, scrolling=False)
+
+    st.markdown("""
+    <div style="display:flex;justify-content:center;gap:18px;align-items:center;
+                margin:12px 0 8px 0;font-size:12px;color:#456;">
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;
+        background:linear-gradient(90deg,#2696ee,#42dc91);"></span>
+        Clickable (PPT available)</span>
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;
+        background:#d9e5e5;"></span> No PPT yet</span>
+    </div>
+    """, unsafe_allow_html=True)
+
+    back_space, back_button_space = st.columns([1, 8])
+    with back_space:
+        if st.button("⬅ Back to Dashboard", key="mopr_back_dashboard"):
+            st.session_state.page = "Home"
+            st.rerun()
+
+    if sheet_error:
+        st.info(
+            "The topology is displayed, but the optional Google Sheets tab "
+            "'MOPR' could not be loaded. Add a worksheet named MOPR with "
+            "Financial Year, MOPR Month, Department and PPT Link columns "
+            "to enable filters and PPT links."
+        )
+    elif not mopr_df.empty and (dept_col is None or ppt_col is None):
+        st.warning(
+            "MOPR worksheet was found, but Department and/or PPT Link columns "
+            "were not recognized. Check the worksheet column headings."
+        )
+
+
 # =========================================================
 # LOGIN PAGE
 # =========================================================
@@ -1657,6 +1903,14 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
         with col5:
 
             if st.button(
+                    "MOPR DASHBOARD",
+                    use_container_width=True,
+                    key="mopr_dashboard"
+            ):
+                st.session_state.page = "MOPR"
+                st.rerun()
+
+            if st.button(
                     "SHIFT ROTA",
                     use_container_width=True,
                     key="shift_rota"
@@ -1671,6 +1925,7 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
                     key="shift_data"
             ):
                 st.session_state.page = "SHIFT DATA"
+                st.rerun()
 
             if st.button(
                     "SPARE-7",
@@ -1700,42 +1955,25 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
         # =================================================
 
         titles = {
-
-            "Instrument":
-                "INSTRUMENT LIST",
-
-            "Summary":
-                "INSTRUMENT SUMMARY",
-
-            "Analyzer Summary":
-                "ANALYZER SUMMARY",
-
-            "Valve":
-                "CONTROL VALVE LIST",
-
-            "ValveSummary":
-                "CONTROL VALVE SUMMARY",
-
-            "PLC CHECKLIST":
-                "PLC AUDIT CHECKLIST",
-
-            "SHIFT ROTA":
-                "SHIFT ROTA LIST",
-
-            "LINK PAGE":
-                "TRAINING & APPLICATION LINKS",
-
-            "SHIFT DATA":
-                "SHIFT DATA",
-
-            "SYSTEM ARCHITECTURE":
-                "SYSTEM ARCHITECTURE"
-            
-            "SPARE-1"
-                "SPARE-1"
-            
-            "SPARE-2"   
-                "SPARE-2"
+            "Instrument": "INSTRUMENT LIST",
+            "Summary": "INSTRUMENT SUMMARY",
+            "Analyzer Summary": "ANALYZER SUMMARY",
+            "Valve": "CONTROL VALVE LIST",
+            "ValveSummary": "CONTROL VALVE SUMMARY",
+            "PLC CHECKLIST": "PLC AUDIT CHECKLIST",
+            "SHIFT ROTA": "SHIFT ROTA LIST",
+            "LINK PAGE": "TRAINING & APPLICATION LINKS",
+            "SHIFT DATA": "SHIFT DATA",
+            "SYSTEM ARCHITECTURE": "SYSTEM ARCHITECTURE",
+            "MOPR": "",
+            "SPARE-1": "SPARE-1",
+            "SPARE-2": "SPARE-2",
+            "SPARE-3": "SPARE-3",
+            "SPARE-4": "SPARE-4",
+            "SPARE-5": "SPARE-5",
+            "SPARE-6": "SPARE-6",
+            "SPARE-7": "SPARE-7",
+            "SPARE-8": "SPARE-8"
         }
 
         # =================================================
@@ -2008,13 +2246,13 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
 
         with back_col:
 
-            if st.button(
-                    "⬅ Back",
-                    key=f"back_{st.session_state.page}"
-            ):
-                st.session_state.page = "Home"
-
-                st.rerun()
+            if st.session_state.page != "MOPR":
+                if st.button(
+                        "⬅ Back",
+                        key=f"back_{st.session_state.page}"
+                ):
+                    st.session_state.page = "Home"
+                    st.rerun()
 
         with title_col:
 
@@ -3490,6 +3728,10 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
         # =================================================
         # CONTROL VALVE LIST
         # =================================================
+
+        elif st.session_state.page == "MOPR":
+
+            show_mopr_star_topology()
 
         elif st.session_state.page == "Analyzer":
 
