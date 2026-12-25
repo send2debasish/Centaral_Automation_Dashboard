@@ -3377,19 +3377,20 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                 st.markdown("""
                 <style>
 
+                /* Move the complete MOPR content closer to the top */
+                .stAppViewContainer .main .block-container {
+                    padding-top: 0.35rem !important;
+                    padding-bottom: 0.5rem !important;
+                }
+
+                .main .block-container {
+                    padding-top: 0.35rem !important;
+                }
+
                 .mopr-page {
                     background: #F7E9DC;
                     padding: 12px;
                     border-radius: 10px;
-                }
-
-                .mopr-heading {
-                    text-align: left;
-                    color: #09264F;
-                    font-size: 30px;
-                    font-weight: 900;
-                    margin: 4px 0 18px 4px;
-                    letter-spacing: -0.4px;
                 }
 
                 .mopr-filter-title {
@@ -3500,17 +3501,6 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
 
                 </style>
                 """, unsafe_allow_html=True)
-
-                # -------------------------------------------------
-                # TITLE
-                # -------------------------------------------------
-
-                st.markdown(
-                    '<div class="mopr-heading">'
-                    'MOPR — STAR TOPOLOGY'
-                    '</div>',
-                    unsafe_allow_html=True
-                )
 
                 # -------------------------------------------------
                 # FINANCIAL YEAR FILTER
@@ -3728,7 +3718,7 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
 
                     topology_html = f"""
                     <div style="position:relative;display:block;width:100%;
-                                max-width:1100px;height:570px;margin:12px auto;
+                                max-width:1100px;height:570px;margin:5px auto 10px auto;
                                 background:#FFFFFF;border:1px solid #E9DED5;
                                 border-radius:26px;
                                 box-shadow:0 8px 22px rgba(25,35,55,0.10);
