@@ -3415,6 +3415,10 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                     inset: 0;
                     width: 100%;
                     height: 100%;
+                    display: block;
+                    z-index: 1;
+                    pointer-events: none;
+                    overflow: visible;
                 }
 
                 .mopr-line {
@@ -3448,19 +3452,21 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                 .mopr-node {
                     position: absolute;
                     transform: translate(-50%,-50%);
-                    min-width: 105px;
-                    max-width: 155px;
-                    padding: 9px 13px;
+                    min-width: 115px;
+                    max-width: 175px;
+                    padding: 10px 14px;
                     border-radius: 22px;
                     background: linear-gradient(
                         110deg,#2196F3,#43D99A
                     );
                     color: #001A2E !important;
                     text-align: center;
-                    font-size: 12px;
+                    font-size: 15px;
+                    line-height: 1.25;
                     font-weight: 900;
                     text-decoration: none !important;
                     white-space: normal;
+                    overflow-wrap: anywhere;
                     box-shadow: 0 3px 9px
                         rgba(0,0,0,0.16);
                     z-index: 10;
@@ -3649,9 +3655,13 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                         # Draw connection from center.
 
                         lines_html.append(
-                            f'<line class="mopr-line" '
+                            f'<line '
                             f'x1="{center_x}" y1="{center_y}" '
-                            f'x2="{x:.2f}" y2="{y:.2f}" />'
+                            f'x2="{x:.2f}" y2="{y:.2f}" '
+                            f'stroke="#55BDBB" '
+                            f'stroke-width="2.2" '
+                            f'stroke-linecap="round" '
+                            f'opacity="0.95" />'
                         )
 
                         # Department opens PPT in new tab.
