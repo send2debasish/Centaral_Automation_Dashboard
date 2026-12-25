@@ -3695,16 +3695,30 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                     # -------------------------------------------------
 
                     topology_html = f"""
-                    <div class="mopr-topology">
+                    <div style="position:relative;display:block;width:100%;
+                                max-width:1100px;height:570px;margin:12px auto;
+                                background:#FFFFFF;border-radius:14px;
+                                box-shadow:0 5px 18px rgba(0,0,0,0.10);
+                                overflow:hidden;">
 
-                        <svg viewBox="0 0 1000 600"
-                             preserveAspectRatio="none">
-
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                             viewBox="0 0 1000 600"
+                             preserveAspectRatio="none"
+                             width="1000" height="600"
+                             style="position:absolute;left:0;top:0;
+                                    width:100%;height:100%;display:block;
+                                    z-index:1;pointer-events:none;">
                             {''.join(lines_html)}
-
                         </svg>
 
-                        <div class="mopr-center">
+                        <div style="position:absolute;left:50%;top:50%;
+                                    transform:translate(-50%,-50%);
+                                    width:90px;height:36px;border-radius:20px;
+                                    background:linear-gradient(90deg,#2196F3,#39D99B);
+                                    display:flex;justify-content:center;align-items:center;
+                                    color:#FFFFFF;font-size:14px;font-weight:900;
+                                    box-shadow:0 3px 10px rgba(0,0,0,0.18);
+                                    z-index:5;">
                             JJSL
                         </div>
 
@@ -3712,12 +3726,11 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
 
                     </div>
 
-                    <div class="mopr-legend">
+                    <div style="text-align:center;color:#28618E;
+                                font-size:12px;font-weight:700;margin:8px;">
                         🔵🟢 Clickable department nodes — PPT available
                         &nbsp;&nbsp;&nbsp;
-                        <span style="color:#55BDBB;">
-                            ●
-                        </span>
+                        <span style="color:#55BDBB;">●</span>
                         Department connection
                     </div>
                     """
