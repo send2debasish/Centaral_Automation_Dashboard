@@ -3384,17 +3384,19 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                 }
 
                 .mopr-heading {
-                    text-align: center;
-                    color: #12395F;
-                    font-size: 27px;
-                    font-weight: 800;
-                    margin-bottom: 12px;
+                    text-align: left;
+                    color: #09264F;
+                    font-size: 30px;
+                    font-weight: 900;
+                    margin: 4px 0 18px 4px;
+                    letter-spacing: -0.4px;
                 }
 
                 .mopr-filter-title {
-                    color: #12395F;
-                    font-weight: 700;
-                    font-size: 14px;
+                    color: #102A50;
+                    font-weight: 800;
+                    font-size: 15px;
+                    margin-bottom: 5px;
                 }
 
                 .mopr-topology {
@@ -3652,16 +3654,36 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                             item["LINK"]
                         ).strip()
 
-                        # Draw connection from center.
+                        # Straight arrow from JJSL to each department node.
+                        dx = x - center_x
+                        dy = y - center_y
+                        distance = math.hypot(dx, dy) or 1.0
+                        ux, uy = dx / distance, dy / distance
+
+                        dept_name = str(item["DEPARTMENT"])
+                        node_half_w = max(65, min(112, len(dept_name) * 4.4 + 20))
+                        node_half_h = 31
+
+                        source_offset = min(
+                            78 / max(abs(ux), 0.0001),
+                            31 / max(abs(uy), 0.0001)
+                        )
+                        target_offset = min(
+                            node_half_w / max(abs(ux), 0.0001),
+                            node_half_h / max(abs(uy), 0.0001)
+                        )
+
+                        x1 = center_x + ux * source_offset
+                        y1 = center_y + uy * source_offset
+                        x2 = x - ux * (target_offset + 7)
+                        y2 = y - uy * (target_offset + 7)
 
                         lines_html.append(
-                            f'<line '
-                            f'x1="{center_x}" y1="{center_y}" '
-                            f'x2="{x:.2f}" y2="{y:.2f}" '
-                            f'stroke="#55BDBB" '
-                            f'stroke-width="2.2" '
-                            f'stroke-linecap="round" '
-                            f'opacity="0.95" />'
+                            f'<line x1="{x1:.2f}" y1="{y1:.2f}" '
+                            f'x2="{x2:.2f}" y2="{y2:.2f}" '
+                            f'fill="none" stroke="#00A9A7" '
+                            f'stroke-width="3.2" stroke-linecap="round" '
+                            f'marker-end="url(#moprArrow)" />'
                         )
 
                         # Department opens PPT in new tab.
@@ -3697,27 +3719,38 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                     topology_html = f"""
                     <div style="position:relative;display:block;width:100%;
                                 max-width:1100px;height:570px;margin:12px auto;
-                                background:#FFFFFF;border-radius:14px;
-                                box-shadow:0 5px 18px rgba(0,0,0,0.10);
+                                background:#FFFFFF;border:1px solid #E9DED5;
+                                border-radius:26px;
+                                box-shadow:0 8px 22px rgba(25,35,55,0.10);
                                 overflow:hidden;">
 
                         <svg xmlns="http://www.w3.org/2000/svg"
                              viewBox="0 0 1000 600"
                              preserveAspectRatio="none"
-                             width="1000" height="600"
                              style="position:absolute;left:0;top:0;
                                     width:100%;height:100%;display:block;
                                     z-index:1;pointer-events:none;">
+                            <defs>
+                                <marker id="moprArrow"
+                                        markerWidth="12" markerHeight="12"
+                                        refX="9" refY="6"
+                                        orient="auto"
+                                        markerUnits="userSpaceOnUse">
+                                    <path d="M 0 0 L 12 6 L 0 12 z"
+                                          fill="#00A9A7"/>
+                                </marker>
+                            </defs>
                             {''.join(lines_html)}
                         </svg>
 
                         <div style="position:absolute;left:50%;top:50%;
                                     transform:translate(-50%,-50%);
-                                    width:90px;height:36px;border-radius:20px;
-                                    background:linear-gradient(90deg,#2196F3,#39D99B);
+                                    width:150px;height:58px;border-radius:32px;
+                                    background:linear-gradient(105deg,#078FEA,#12D58B);
+                                    border:2px solid rgba(255,255,255,0.95);
                                     display:flex;justify-content:center;align-items:center;
-                                    color:#FFFFFF;font-size:14px;font-weight:900;
-                                    box-shadow:0 3px 10px rgba(0,0,0,0.18);
+                                    color:#FFFFFF;font-size:30px;font-weight:900;
+                                    box-shadow:0 7px 15px rgba(0,0,0,0.18);
                                     z-index:5;">
                             JJSL
                         </div>
@@ -3726,12 +3759,18 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
 
                     </div>
 
-                    <div style="text-align:center;color:#28618E;
-                                font-size:12px;font-weight:700;margin:8px;">
-                        🔵🟢 Clickable department nodes — PPT available
-                        &nbsp;&nbsp;&nbsp;
-                        <span style="color:#55BDBB;">●</span>
-                        Department connection
+                    <div style="text-align:center;color:#09264F;
+                                font-size:15px;font-weight:700;margin:12px 6px;">
+                        <span style="display:inline-block;width:15px;height:15px;
+                                     border-radius:50%;vertical-align:middle;
+                                     background:linear-gradient(90deg,#078FEA,#12D58B);">
+                        </span>
+                        &nbsp;Clickable Department Nodes (PPT Available)
+                        &nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp;
+                        <span style="display:inline-block;width:55px;height:4px;
+                                     background:#00A9A7;vertical-align:middle;
+                                     border-radius:3px;"></span>
+                        &nbsp;Department Connection
                     </div>
                     """
 
