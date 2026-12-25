@@ -5,6 +5,8 @@ import base64
 from datetime import datetime
 from google.oauth2.service_account import Credentials
 from googleapiclient.discovery import build
+import math
+from html import escape
 # =========================================================
 # PAGE CONFIG
 # =========================================================
@@ -1550,11 +1552,11 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
                 st.rerun()
 
             if st.button(
-                    "SPARE-1",
+                    "MOPR",
                     use_container_width=True,
                     key="spare_1"
             ):
-                st.session_state.page = "spare1"
+                st.session_state.page = "MOPR"
 
                 st.rerun()
 
@@ -1729,12 +1731,12 @@ AUTOMATION &amp; INSTRUMENT DASHBOARD
                 "SHIFT DATA",
 
             "SYSTEM ARCHITECTURE":
-                "SYSTEM ARCHITECTURE"
+                "SYSTEM ARCHITECTURE",
 
-            "SPARE-1"
-                "SPARE-1"
+            "MOPR":
+                "MOPR",
 
-            "SPARE-2"
+            "SPARE-2":
                 "SPARE-2"
         }
 
@@ -3262,6 +3264,468 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                                 str(row["LINK"]),
                                 use_container_width=True
                             )
+        # =========================================================
+        # MOPR - GOOGLE SHEET STAR TOPOLOGY
+        # =========================================================
+
+        elif st.session_state.page == "MOPR":
+
+            # -----------------------------------------------------
+            # LOAD MOPR GOOGLE SHEET
+            # Spreadsheet: inst_list
+            # Worksheet: MOPR
+            # -----------------------------------------------------
+
+            try:
+
+                df = load_sheet("MOPR")
+
+                df.columns = (
+                    df.columns
+                    .astype(str)
+                    .str.strip()
+                    .str.upper()
+                )
+
+                required_columns = [
+                    "DEPARTMENT",
+                    "LINK",
+                    "DATE"
+                ]
+
+                missing_columns = [
+                    col for col in required_columns
+                    if col not in df.columns
+                ]
+
+                if missing_columns:
+
+                    st.error(
+                        f"MOPR sheet missing columns: {missing_columns}"
+                    )
+
+                    st.stop()
+
+                # -------------------------------------------------
+                # CLEAN DATA
+                # -------------------------------------------------
+
+                df["DEPARTMENT"] = (
+                    df["DEPARTMENT"]
+                    .fillna("")
+                    .astype(str)
+                    .str.strip()
+                )
+
+                df["LINK"] = (
+                    df["LINK"]
+                    .fillna("")
+                    .astype(str)
+                    .str.strip()
+                )
+
+                df["DATE"] = pd.to_datetime(
+                    df["DATE"],
+                    errors="coerce",
+                    dayfirst=True
+                )
+
+                df = df[
+                    (df["DEPARTMENT"] != "") &
+                    (df["DATE"].notna())
+                ].copy()
+
+                if df.empty:
+
+                    st.warning(
+                        "No valid MOPR records found in Google Sheet."
+                    )
+
+                    st.stop()
+
+                # -------------------------------------------------
+                # FINANCIAL YEAR CALCULATION
+                # APRIL TO MARCH
+                # -------------------------------------------------
+
+                def get_financial_year(date):
+
+                    if date.month >= 4:
+
+                        start_year = date.year
+
+                    else:
+
+                        start_year = date.year - 1
+
+                    return (
+                        f"{start_year}-{str(start_year + 1)[-2:]}"
+                    )
+
+                df["FINANCIAL YEAR"] = (
+                    df["DATE"].apply(get_financial_year)
+                )
+
+                df["MOPR MONTH"] = (
+                    df["DATE"].dt.month_name()
+                )
+
+                # -------------------------------------------------
+                # PAGE DESIGN
+                # -------------------------------------------------
+
+                st.markdown("""
+                <style>
+
+                .mopr-page {
+                    background: #F7E9DC;
+                    padding: 12px;
+                    border-radius: 10px;
+                }
+
+                .mopr-heading {
+                    text-align: center;
+                    color: #12395F;
+                    font-size: 27px;
+                    font-weight: 800;
+                    margin-bottom: 12px;
+                }
+
+                .mopr-filter-title {
+                    color: #12395F;
+                    font-weight: 700;
+                    font-size: 14px;
+                }
+
+                .mopr-topology {
+                    position: relative;
+                    width: 100%;
+                    max-width: 1100px;
+                    height: 570px;
+                    margin: 12px auto;
+                    background: #FFFFFF;
+                    border-radius: 14px;
+                    box-shadow: 0 5px 18px
+                        rgba(0,0,0,0.10);
+                    overflow: hidden;
+                }
+
+                .mopr-topology svg {
+                    position: absolute;
+                    inset: 0;
+                    width: 100%;
+                    height: 100%;
+                }
+
+                .mopr-line {
+                    stroke: #55BDBB;
+                    stroke-width: 2;
+                    opacity: 0.9;
+                }
+
+                .mopr-center {
+                    position: absolute;
+                    left: 50%;
+                    top: 50%;
+                    transform: translate(-50%,-50%);
+                    width: 90px;
+                    height: 36px;
+                    border-radius: 20px;
+                    background: linear-gradient(
+                        90deg,#2196F3,#39D99B
+                    );
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    color: #FFFFFF;
+                    font-size: 14px;
+                    font-weight: 900;
+                    box-shadow: 0 3px 10px
+                        rgba(0,0,0,0.18);
+                    z-index: 5;
+                }
+
+                .mopr-node {
+                    position: absolute;
+                    transform: translate(-50%,-50%);
+                    min-width: 105px;
+                    max-width: 155px;
+                    padding: 9px 13px;
+                    border-radius: 22px;
+                    background: linear-gradient(
+                        110deg,#2196F3,#43D99A
+                    );
+                    color: #001A2E !important;
+                    text-align: center;
+                    font-size: 12px;
+                    font-weight: 900;
+                    text-decoration: none !important;
+                    white-space: normal;
+                    box-shadow: 0 3px 9px
+                        rgba(0,0,0,0.16);
+                    z-index: 10;
+                    cursor: pointer;
+                    transition: 0.2s;
+                }
+
+                .mopr-node:hover {
+                    transform: translate(-50%,-50%)
+                        scale(1.10);
+                    background: linear-gradient(
+                        110deg,#0877D1,#16B879
+                    );
+                    color: white !important;
+                }
+
+                .mopr-node.disabled {
+                    cursor: default;
+                    opacity: 0.8;
+                }
+
+                .mopr-legend {
+                    text-align: center;
+                    color: #28618E;
+                    font-size: 12px;
+                    font-weight: 700;
+                    margin: 8px;
+                }
+
+                </style>
+                """, unsafe_allow_html=True)
+
+                # -------------------------------------------------
+                # TITLE
+                # -------------------------------------------------
+
+                st.markdown(
+                    '<div class="mopr-heading">'
+                    'MOPR — STAR TOPOLOGY'
+                    '</div>',
+                    unsafe_allow_html=True
+                )
+
+                # -------------------------------------------------
+                # FINANCIAL YEAR FILTER
+                # -------------------------------------------------
+
+                financial_years = sorted(
+                    df["FINANCIAL YEAR"].unique().tolist(),
+                    reverse=True
+                )
+
+                filter_col1, filter_col2 = st.columns(2)
+
+                with filter_col1:
+
+                    st.markdown(
+                        '<div class="mopr-filter-title">'
+                        'FINANCIAL YEAR'
+                        '</div>',
+                        unsafe_allow_html=True
+                    )
+
+                    selected_year = st.selectbox(
+                        "Financial Year",
+                        ["All"] + financial_years,
+                        key="mopr_financial_year",
+                        label_visibility="collapsed"
+                    )
+
+                # -------------------------------------------------
+                # MONTH FILTER
+                # -------------------------------------------------
+
+                month_order = [
+                    "January", "February", "March",
+                    "April", "May", "June",
+                    "July", "August", "September",
+                    "October", "November", "December"
+                ]
+
+                with filter_col2:
+
+                    st.markdown(
+                        '<div class="mopr-filter-title">'
+                        'MOPR MONTH'
+                        '</div>',
+                        unsafe_allow_html=True
+                    )
+
+                    selected_month = st.selectbox(
+                        "MOPR Month",
+                        ["All"] + month_order,
+                        key="mopr_month",
+                        label_visibility="collapsed"
+                    )
+
+                # -------------------------------------------------
+                # APPLY FILTERS
+                # -------------------------------------------------
+
+                filtered_df = df.copy()
+
+                if selected_year != "All":
+
+                    filtered_df = filtered_df[
+                        filtered_df["FINANCIAL YEAR"]
+                        == selected_year
+                    ]
+
+                if selected_month != "All":
+
+                    filtered_df = filtered_df[
+                        filtered_df["MOPR MONTH"]
+                        == selected_month
+                    ]
+
+                # -------------------------------------------------
+                # GENERATE STAR TOPOLOGY
+                # -------------------------------------------------
+
+                if filtered_df.empty:
+
+                    st.warning(
+                        "No MOPR data available for selected "
+                        "Financial Year and Month."
+                    )
+
+                else:
+
+                    # One node per department.
+                    # Use the first matching department link.
+
+                    department_data = (
+                        filtered_df
+                        .drop_duplicates(
+                            subset=["DEPARTMENT"],
+                            keep="first"
+                        )
+                        .reset_index(drop=True)
+                    )
+
+                    departments = department_data.to_dict(
+                        orient="records"
+                    )
+
+                    total = len(departments)
+
+                    center_x = 500
+                    center_y = 300
+
+                    radius_x = 405
+                    radius_y = 225
+
+                    nodes_html = []
+                    lines_html = []
+
+                    for i, item in enumerate(departments):
+
+                        angle = (
+                            -math.pi / 2 +
+                            (2 * math.pi * i / total)
+                        )
+
+                        x = (
+                            center_x +
+                            radius_x * math.cos(angle)
+                        )
+
+                        y = (
+                            center_y +
+                            radius_y * math.sin(angle)
+                        )
+
+                        left = x / 10
+                        top = y / 6
+
+                        department = escape(
+                            str(item["DEPARTMENT"])
+                        )
+
+                        link = str(
+                            item["LINK"]
+                        ).strip()
+
+                        # Draw connection from center.
+
+                        lines_html.append(
+                            f'<line class="mopr-line" '
+                            f'x1="{center_x}" y1="{center_y}" '
+                            f'x2="{x:.2f}" y2="{y:.2f}" />'
+                        )
+
+                        # Department opens PPT in new tab.
+                        # Only accept HTTP/HTTPS URLs.
+
+                        if link.startswith(("https://", "http://")):
+
+                            node = (
+                                f'<a class="mopr-node" '
+                                f'href="{escape(link, quote=True)}" '
+                                f'target="_blank" '
+                                f'rel="noopener noreferrer" '
+                                f'style="left:{left:.2f}%;'
+                                f'top:{top:.2f}%;">'
+                                f'{department}</a>'
+                            )
+
+                        else:
+
+                            node = (
+                                f'<div class="mopr-node disabled" '
+                                f'style="left:{left:.2f}%;'
+                                f'top:{top:.2f}%;">'
+                                f'{department}</div>'
+                            )
+
+                        nodes_html.append(node)
+
+                    # -------------------------------------------------
+                    # FINAL TOPOLOGY HTML
+                    # -------------------------------------------------
+
+                    topology_html = f"""
+                    <div class="mopr-topology">
+
+                        <svg viewBox="0 0 1000 600"
+                             preserveAspectRatio="none">
+
+                            {''.join(lines_html)}
+
+                        </svg>
+
+                        <div class="mopr-center">
+                            JJSL
+                        </div>
+
+                        {''.join(nodes_html)}
+
+                    </div>
+
+                    <div class="mopr-legend">
+                        🔵🟢 Clickable department nodes — PPT available
+                        &nbsp;&nbsp;&nbsp;
+                        <span style="color:#55BDBB;">
+                            ●
+                        </span>
+                        Department connection
+                    </div>
+                    """
+
+                    st.html(topology_html)
+
+                    st.caption(
+                        f"Financial Year: {selected_year} | "
+                        f"MOPR Month: {selected_month} | "
+                        f"Total Departments: {total}"
+                    )
+
+            except Exception as e:
+
+                st.error(
+                    f"Unable to load MOPR data: {str(e)}"
+                )
+
 
         # =================================================
         # SYSTEM ARCHITECTURE
@@ -3501,3 +3965,4 @@ div[class*="st-key-architecture_department_"] div[data-testid="stButton"] > butt
                 hide_index=True,
                 height=500
             )
+
